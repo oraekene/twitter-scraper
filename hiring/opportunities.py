@@ -43,7 +43,9 @@ OPPORTUNITY_QUERY = (
     '"hackathon" OR "hackathons" OR "grant" OR "grants" OR "fellowship" OR '
     '"fellowships" OR "accelerator" OR "accelerators" OR "scholarship" OR '
     '"scholarships" OR "residency" OR "residencies" OR "applications open" OR '
-    '"now accepting" OR "deadline" OR "submissions" OR "cohort"'
+    '"now accepting" OR "deadline" OR "submissions" OR "cohort" OR "bounty" OR '
+    '"bounties" OR "bug bounty" OR "quests" OR "airdrops" OR "whitelist" OR '
+    '"apprenticeship"'
 )
 
 

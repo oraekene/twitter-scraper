@@ -12,9 +12,11 @@
 # The halves are scheduled separately, so one task runs -Only hiring and another
 # runs -Only opportunities on a different day.
 #
-# If the search pass dies with HTTP 404, the patch was lost on upgrade. Run
-#   node fix-twitter-cli.js
-# The watchlist pass does not depend on that patch, so it still works.
+# If the search pass dies with HTTP 404, the twitter-cli version is too old to
+# carry the transaction-id header. twitter-cli 0.9.0 searches fine; the old
+# cookie patch (node fix-twitter-cli.js) no longer applies to 0.9.0 and fails
+# with "does not look the way this patch expects", which is the cue to upgrade:
+#   uv tool upgrade twitter-cli
 
 param(
     [int]$Days = 7,

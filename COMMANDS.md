@@ -288,9 +288,21 @@ python hiring\search.py --live --search gig-live --md -    # same search on X
 python hiring\gig_snowball.py                              # grow the word list, writes out\gig-terms.md
 ```
 
-`gig-bookmarks` reads the database and is free; `gig-live` is disabled until you turn it on. The
-classifier puts a hit in the `gig` bucket when a gig phrase appears, or when a platform name and a
-rate per hour, week, study or task appear in the same tweet.
+`gig-bookmarks` reads the database and is free; `gig-live` searches X itself, which works again
+since twitter-cli 0.9.0. The classifier puts a hit in the `gig` bucket when a gig phrase appears, or
+when a platform name and a rate per hour, week, study or task appear in the same tweet.
+
+Five more search families, all harvested from one December achievements tweet
+(2127304060814455234) and wired into `hiring\searches.json` on 2026-12-11: `quests-bookmarks` and
+`quests-live` for airdrop farming, quest platforms and testnet work; `yap-kol-bookmarks` and
+`yap-kol-live` for paid yap, KOL and ambassador programmes; `giveaway-bookmarks` and `giveaway-live`
+for giveaways and whitelist drops; `bounty-opensource-bookmarks` and `bounty-opensource-live` for
+bug and open source bounties, GSoC and Outreachy; `win-collab-bookmarks` and `win-collab-live` for
+paid collaborations, teaching, mentorship and relocation wins. They only fire if something runs
+`python hiring\ctl.py run --due`, which is what the `Searches-Due-Daily` scheduled task (every day
+9:30am) does; without that task a saved search never runs. The harvest itself is repeatable:
+`python hiring\win_snowball.py` writes `out\win-terms.md`, `python hiring\win_report.py` writes
+`out\achievements-win-opportunities-<tweet>.md`.
 
 Every regex it classifies with is in `hiring\patterns.json`, one group per decision, each pattern paired with a probe it must match. A pattern that does not match its probe stops the whole file loading, so `python hiring\search.py --selfcheck` is the check.
 

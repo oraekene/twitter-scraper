@@ -1,10 +1,12 @@
 # One-time setup. Registers the four weekly report tasks on separate days, so
-# the hiring reports and the opportunities reports never share a slot.
+# the hiring reports and the opportunities reports never share a slot, plus the
+# daily `ctl.py run --due` task that fires the ctl.py searches.
 #
 #   hiring-weekly                Monday 8am    weekly.ps1         -Only hiring
 #   hiring-twitter-weekly        Tuesday 8am   weekly-twitter.ps1 -Only hiring
 #   opportunities-weekly         Thursday 8am  weekly.ps1         -Only opportunities
 #   opportunities-twitter-weekly Friday 8am    weekly-twitter.ps1 -Only opportunities
+#   Searches-Due-Daily           every day 9:30am  ctl.py run --due
 #
 # Change a day by editing the table below and running this file again; -Force
 # replaces the existing task instead of failing.
@@ -20,6 +22,7 @@
 
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Definition)
 $pwsh = (Get-Command pwsh).Source
+$pythonExe = "C:\Users\rotim\AppData\Local\Python\pythoncore-3.14-64\python.exe"
 
 $jobs = @(
     @{ Name = 'hiring-weekly';                Script = 'weekly.ps1';         Only = 'hiring';        Day = 'Monday';   Minutes = 30 },
@@ -27,6 +30,30 @@ $jobs = @(
     @{ Name = 'opportunities-weekly';         Script = 'weekly.ps1';         Only = 'opportunities'; Day = 'Thursday'; Minutes = 30 },
     @{ Name = 'opportunities-twitter-weekly'; Script = 'weekly-twitter.ps1'; Only = 'opportunities'; Day = 'Friday';   Minutes = 45 }
 )
+
+# Fifth job, not a report: the daily `run --due` that fires the ctl.py searches
+# (hiring-bookmarks, gig-bookmarks, quests-bookmarks and the rest). The report
+# tasks above bypass ctl.py, and without this task nothing ran `run --due`, which
+# is why gig-bookmarks and gig-live had never been run.
+$ctlDir = Join-Path $root "hiring"
+$ctlAction = New-ScheduledTaskAction `
+    -Execute $pythonExe `
+    -Argument "`"$ctlDir\ctl.py`" run --due" `
+    -WorkingDirectory $ctlDir
+$ctlSettings = New-ScheduledTaskSettingsSet `
+    -StartWhenAvailable `
+    -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Hours 4) `
+    -DontStopIfGoingOnBatteries `
+    -AllowStartIfOnBatteries
+Register-ScheduledTask `
+    -TaskName "Searches-Due-Daily" `
+    -Action $ctlAction `
+    -Trigger (New-ScheduledTaskTrigger -Daily -At 9:30am) `
+    -Settings $ctlSettings `
+    -Principal (New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType Interactive -RunLevel Limited) `
+    -Description "Runs every ctl.py search that is due today" `
+    -Force | Out-Null
 
 foreach ($job in $jobs) {
     $action = New-ScheduledTaskAction `
