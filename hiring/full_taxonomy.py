@@ -105,7 +105,9 @@ def selftest():
 
 def load_corpus():
     rows = []
-    qpath = OUT / f"quotes-{TWEET}.json"
+    qpath = OUT / f"quotes-merged-{TWEET}.json"
+    if not qpath.exists():
+        qpath = OUT / f"quotes-{TWEET}.json"
     rpath = OUT / f"replies-merged-{TWEET}.json"
     if not rpath.exists():
         rpath = OUT / f"replies-{TWEET}.json"

@@ -128,6 +128,9 @@ def load_corpus(tweet_id):
     rows = []
     for kind, stem in (("quote", f"quotes-{tweet_id}"), ("reply", f"replies-{tweet_id}")):
         path = OUT / f"{stem}.json"
+        qmerged = OUT / f"quotes-merged-{tweet_id}.json"
+        if kind == "quote" and qmerged.exists():
+            path = qmerged
         merged = OUT / f"replies-merged-{tweet_id}.json"
         if kind == "reply" and merged.exists():
             path = merged
