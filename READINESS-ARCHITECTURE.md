@@ -85,7 +85,7 @@ Current raw state:
 - Seven tweet corpora contain 6,294 rows.
 - 4,922 rows are unique tweet IDs.
 - 1,372 rows are repeated copies across corpora.
-- Every tweet record in the seven raw corpora carries `score: 0`. This is a missing or unpopulated source field, not a engagement judgement made by the readiness tool.
+- Every tweet record in the seven raw corpora carries `score: 0`. This is a missing or unpopulated source field, not an engagement judgement made by the readiness tool.
 - Because engagement values are absent from the source data, engagement ranking is impossible. Any apparent ordering in a report that used `score` is an artifact order from deterministic code, not evidence that one tweet performed better.
 - The current candidate and ranked step files are candidate mining output for process steps, not project score output and not a ranking of external ideas to build.
 
@@ -95,11 +95,10 @@ Mining design:
 2. Preserve all original fields and corpus membership.
 3. Repair mojibake carefully only for display; keep raw text unchanged for evidence.
 4. Extract only content that contains process language, method language, checklists, tool instructions, sequencing language, launch language, funding language, or application language.
-5. Keep a separate rejected-sample audit file so the reviewer can see the kinds of tweets and note lines that were excluded: jokes, political rants, personal venting, news links, unrelated promotions, screenshots without instructions, vague motivation without an action, and chatter about another person's product with no reusable process.
-6. Group candidate steps by the existing category and any more precise variant taxonomy.
+5. Group candidate steps by the existing category and any more precise variant taxonomy.
 6. Preserve the source ID and quote for every candidate step.
 7. Produce `evidence_candidates.json` and `evidence_candidates.md`, not a project ranking.
-8. Store the rejected-sample audit separately, with reason codes, so excluded content remains inspectable without becoming a checklist source.
+8. Store a rejected-sample audit separately, with reason codes, so excluded content remains inspectable without becoming a checklist source. Excluded samples include jokes, political rants, personal venting, news links, unrelated promotions, screenshots without instructions, vague motivation without an action, and chatter about another person's product with no reusable process.
 
 For Simplenotes:
 
@@ -268,6 +267,16 @@ A document or specification folder can be a proof location when it holds the art
 
 The fixed portfolio inventory from `portfolio.py` can remain as an import source, but it must not be the upper bound of discovered projects.
 
+Project association rules for chats, session histories, notes, and memories:
+
+- Explicit parent folder or registered artifact path is the strongest association.
+- Project name, repository name, alias, and normalized compact alias are weaker evidence and must be recorded with the alias used.
+- A chat or session file inside a project-specific folder is stronger than a name match elsewhere.
+- Manual user tagging always wins over automatic association.
+- Memory records and private session summaries may only enter a project after an explicit user review or a deterministic local rule that the user approved.
+- Every association stores method, confidence, reviewer, timestamp, and the evidence path or excerpt used.
+- Low-confidence associations go to a review queue and never silently change project scores.
+
 ## 7. Scanner and matcher design
 
 The new scanner keeps the current safe text-only model but removes the arbitrary barriers.
@@ -365,9 +374,16 @@ The user's daily project work means all readiness records are mutable. The repor
 
 The long-term product needs many source-backed checklist variants.
 
-Proposed variant dimensions. This is an initial set, not an exhaustive taxonomy.
+Proposed initial variant dimensions:
 
-Additional dimensions already visible from the source material and product goal:
+- Project type: SaaS, mobile app, website, agent tool, internal tool, automation service, AI product, marketplace, hardware business, service business, content project.
+- Opportunity type: hackathon, accelerator, grant, scholarship, fellowship, competition, angel round, pre-seed, seed, venture debt, prize, award, open call.
+- Application type: job, scholarship, grant, immigration or sponsorship, freelance platform, partnership, vendor, press, creator, incubation.
+- Business stage: idea, pre-MVP, MVP, launched, revenue, growth, stalled.
+- Domain niche: solar, fintech, job tools, AI tools, education, e-commerce, crypto, health, energy, marketplace, creator tools, local services.
+- Delivery constraint: zero budget, solo founder, part-time, no code, regulated domain, non-software business.
+
+These dimensions are an initial set, not an exhaustive taxonomy. Additional dimensions already visible from the source material and product goal:
 
 - Customer type: consumer, small business, enterprise, government, nonprofit, creator, investor, regulator.
 - Distribution channel: X, LinkedIn, YouTube, TikTok, WhatsApp, email, community, marketplace, partner, direct sales, press.
@@ -380,19 +396,14 @@ Additional dimensions already visible from the source material and product goal:
 - Technical constraint: no-code, low-code, hosted platform, local-first, privacy-first, offline use, single tenant, multi-tenant.
 - Trust and accessibility: brand trust, accessibility support, language support, literacy level, device class, intermittent connectivity.
 
-- Project type: SaaS, mobile app, website, agent tool, internal tool, automation service, AI product, marketplace, hardware business, service business, content project.
-- Opportunity type: hackathon, accelerator, grant, scholarship, fellowship, competition, angel round, pre-seed, seed, venture debt, prize, award, open call.
-- Application type: job, scholarship, grant, immigration or sponsorship, freelance platform, partnership, vendor, press, creator, incubation.
-- Business stage: idea, pre-MVP, MVP, launched, revenue, growth, stalled.
-- Domain niche: solar, fintech, job tools, AI tools, education, e-commerce, crypto, health, energy, marketplace, creator tools, local services.
-- Delivery constraint: zero budget, solo founder, part-time, no code, regulated domain, non-software business.
-
 Every variant is a set of node IDs and source-backed overrides. It should not duplicate unrelated logic. The core graph holds shared steps; the variant activates dependencies and constraints.
 
 ## 11. Data and privacy model
 
 - All scanning, guide generation, and reports run locally by default.
-- No project file, tweet, note, or chat is uploaded to an external AI service as part of the default design.
+- No project file, tweet, note, chat, session history, or memory record is uploaded to an external AI service as part of the default design.
+- Default AI semantic matching runs through a local model, a local QMD process, or a local index. If no local AI resource is available, the tool reports that semantic matching is unavailable and keeps deterministic results.
+- Remote AI matching is possible only as an explicit, auditable opt-in for a selected artifact, check, or session. It requires source preview, redaction where possible, consent record, provider record, timestamp, and a clear output boundary. It is never a silent default.
 - Raw exports stay append-only.
 - Derived indexes can be rebuilt.
 - Every report stores source provenance and generation timestamp.
@@ -407,6 +418,8 @@ Phase 1: Source mining.
 - Build the deduplicated tweet reference table.
 - Mine all 4,922 unique tweets for process language.
 - Mine all 1,826 live notes, starting with the 172 relevant notes.
+- Index project-related past IDE session histories and saved AI web sessions only after project association is clear.
+- Index memory-system records only with the user controlling which memory stores and records enter the readiness evidence base.
 - Produce candidate sub-steps with source IDs and exact quotes.
 - Produce review queues instead of silently approving AI extraction.
 
@@ -414,8 +427,9 @@ Phase 2: Graph and schema.
 
 - Define the node schema.
 - Convert the 28 umbrella checks into parents with granular child nodes.
-- Define dependencies and variant overrides.
+- Define dependencies, transitive closure, cycle detection, and variant overrides.
 - Define completion tests.
+- Treat dependency mapping as the first-class subsystem and spend the largest design and implementation effort there.
 
 Phase 3: Pilot variant.
 
@@ -435,13 +449,92 @@ Phase 5: Expansion.
 - Add funding, marketing, opportunities, bootstrap, pre-sell, and application variants.
 - Add project-type and venture-type checklist files generated from the shared graph.
 
+Phase 6: Optional external ideas list, only after every core phase above is complete.
+
+- Produce a separate, clearly labelled ideas-to-build list from external tweets and notes.
+- Keep it isolated from readiness scoring, project inventory, gap counts, dependency state, and guides.
+- Mark it as source suggestions for future projects, not readiness results.
+
 ## 13. Success criteria
 
 - No fixed project count.
 - No arbitrary 2 MB file, 60 MB project, or three-excerpt cap in normal use.
 - Every granular step has source IDs or explicit `needs_review` state.
 - Segments reuse shared steps through dependencies.
+- The dependency graph is a validated directed acyclic graph with source-backed edges and deterministic re-computation.
+- Completion is proven by an executable completion check for usability, currency, and project consistency.
+- Default matching is local. Remote AI matching is explicit opt-in and auditable.
 - Saved tweets and notes are guide sources only, never user project scores.
 - Reports update from a scheduled dynamic inventory.
 - The tool produces artifact-specific guides, not just gap lists.
-- The user can trace any instruction back to the exact tweet, note, or own project record.
+- The optional multi-subset mode selects more than one applicable subset only when intentionally enabled.
+- The user can trace any instruction back to the exact tweet, note, session history, memory record, or own project record.
+
+## 14. Handoff essentials for a new implementation session
+
+The architecture above is design-complete, but an implementation session still needs this operational context.
+
+Current prototype baseline:
+
+- Prototype lives at `C:\Users\rotim\Documents\twitter scraper`.
+- `python -X utf8 test_readiness_check.py` runs the no-network self-check.
+- `python -X utf8 readiness_check.py` scans the current inventory and regenerates `out\readiness_project_report.json`, `out\readiness_project_report.md`, and `READINESS-CHECKLISTS.md`.
+- The prototype loads `C:\Users\rotim\Documents\twitter scraper\readiness_checklists.json`, imports `C:\Users\rotim\Videos\personal_context\cold-email\portfolio.py`, scans projects and chats, and writes the reports above.
+- Treat the prototype as a reference for current behavior and naming, not as the target implementation.
+
+Raw source inputs:
+
+- The 28-check prototype definition is `readiness_checklists.json`; the human checklist is `READINESS-CHECKLISTS.md`.
+- The seven raw tweet corpora are `out\readiness_build_raw.json`, `out\readiness_funding_raw.json`, `out\readiness_opportunities_raw.json`, `out\readiness_prelaunch_raw.json`, `out\readiness_presell_raw.json`, `out\readiness_bootstrap_raw.json`, and `out\readiness_assets_raw.json`.
+- As of the current snapshot, the seven files contain 6,294 rows, 4,922 unique tweet IDs, and 1,372 repeated rows.
+- No tracked script reproduces the seven corpus selections. The implementation starts from these raw files unless the user asks for a new collection pass.
+- The Simplenote extracts are `out\simplenote_relevant.json` with 172 relevant notes, `out\simplenote_selected.md` with 13 selected notes, and `out\simplenote_selected_explained.md`, which explains each selected note.
+- The candidate files are `out\readiness_evidence_candidates.md`, `out\readiness_steps_candidates.md`, and `out\readiness_steps_ranked.md`. They are mining candidates, not project scores.
+- Current prototype report snapshot is 62 projects, 664 chats, 168 relevant chats, 988 gaps, 13,319 files, and 162,846,593 bytes on 2026-11-16. Use these numbers only as a regression calibration snapshot. The new tool must report live numbers.
+
+Live project and chat refresh paths:
+
+- Personal context root: `C:\Users\rotim\Videos\personal_context`.
+- Current source repository mirror: `C:\Users\rotim\Videos\personal_context\my projects (source_repos)`.
+- Authenticated refresh command: `python "C:\Users\rotim\Documents\cloudflare scrapers\github_repo_extractor.py" --mode source-only --personal-context "C:\Users\rotim\Videos\personal_context" --resume`.
+- Scheduled task: `GitHub Personal Context Refresh`, daily at 03:00.
+- QMD project root: `C:\Users\rotim\Documents\QMD powered Personal Knowledgebase and Search Engine`.
+- Chat export watcher command: `python "C:\Users\rotim\Documents\QMD powered Personal Knowledgebase and Search Engine\scripts\watch_chat_exports.py" --once`.
+- Scheduled task: `QMD Chat Export Watcher`, every five minutes as of the current snapshot.
+- Current QMD chat corpus: `corpus\chats` with 12 ChatGPT project units and 634 Perplexity units.
+- Current chat archive: `corpus\_raw\chats` contains 7 ZIP files; `inbox\chats` contains the same 7 export files.
+- Official export limits and the remaining human export steps are in `C:\Users\rotim\Documents\twitter scraper\AI-CHAT-SYNC.md`.
+- IDE session candidate area: `C:\Users\rotim\.local\share\opencode`.
+- Memory candidate area: `C:\Users\rotim\.optmem\memory`, with the user's Memo CLI under `C:\Users\rotim\.optmem\memo`.
+
+Related scripts to reuse, not rewrite:
+
+- Personal inventory and lane rules: `C:\Users\rotim\Videos\personal_context\cold-email\portfolio.py`.
+- GitHub refresh and staged tree replacement: `C:\Users\rotim\Documents\cloudflare scrapers\github_repo_extractor.py` and its self-test `test_github_repo_extractor.py`.
+- Chat archive and import: `...\scripts\watch_chat_exports.py`, `...\connectors\chats.py`, and `...\scripts\patch_qmd.py`.
+- Existing tests: `...\tests\test_chat_export_watcher.py`, `...\tests\test_chats_connector.py`, and `...\tests\test_patch_qmd.py`.
+- Refresh installers: `...\tools\refresh_personal_context.ps1`, `...\tools\install_personal_context_refresh.ps1`, `...\scripts\install_chat_export_watcher.ps1`.
+
+Performance and environment:
+
+- The local Windows machine is CPU-limited. The current prototype scan can take many minutes, and the cancelled background QMD embedding job had a separate performance problem. The new implementation must support incremental scans and persisted indexes.
+- Run local Python with `python -X utf8` from the repository root.
+- Keep the default matching local. A local QMD process, local model, or no semantic pass must each leave deterministic results usable.
+- Do not use browser databases, session cookies, CAPTCHA bypasses, private chat endpoints, or credential extraction. Continue to use official exports and local project files.
+
+Known traps carried forward:
+
+- All existing tweet scores are zero. They are not engagement scores and not readiness scores.
+- The old chat assignment by project alias is name-based. The broad `lockin` alias produced 106 matched chats and needs review, not a target result.
+- Empty repositories such as `oraekene__Dancing` and `oraekene__nft_tool_2` legitimately show 28 gaps because there is no evidence file.
+- A deterministic hit proves matching content only. It never proves completion without the completion check.
+- The current twitter scraper has unrelated untracked work such as `deep_replies.py` and `merge_final.py`. Do not stage or modify those files while implementing readiness work.
+- Raw exports, personal context snapshots, and QMD derived files are live local sources. The readiness implementation reads them but must keep raw sources append-only and must not rewrite upstream data.
+
+Implementation handoff contract:
+
+- Build and prove the dependency graph and completion-check engine before adding a large corpus miner.
+- Keep the first pilot in the build category, but make every pilot output traceable to source IDs or `needs_review`.
+- Recommended implementation location is `C:\Users\rotim\Documents\startup_readiness`, pending user confirmation. It must not live inside `C:\Users\rotim\Documents\twitter scraper` as its runtime or product root.
+- Recommended first implementation stack is Python 3.14 with the standard library plus SQLite for the index and state store. Avoid new dependencies in the first implementation. Add QMD or a local model only as an optional semantic layer.
+- Every phase must add a self-test or automated test for mining, project discovery, dependency validation, completion checks, guide generation, report regeneration, and refresh idempotence.
